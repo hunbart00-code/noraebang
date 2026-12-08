@@ -1,0 +1,64 @@
+{
+  "rules": {
+    "nb": {
+      "u": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.val() === true && newData.parent().parent().child('k').child($id).exists()) || (!newData.exists() && root.child('nb/tc').child(auth.uid).exists()))",
+          ".validate": "$id.matches(/^([1-9]|1[0-9])_([1-9]|[1-3][0-9]|40)$/)"
+        }
+      },
+      "k": {
+        "$id": {
+          ".write": "auth != null && !newData.exists() && root.child('nb/tc').child(auth.uid).exists()",
+          "$h": {
+            ".write": "auth != null && !data.exists() && newData.val() === true && !root.child('nb/u').child($id).exists() && newData.parent().parent().parent().child('u').child($id).val() === true",
+            ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
+          }
+        }
+      },
+      "c": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'h']) && newData.parent().parent().child('k').child(newData.child('id').val()).child(newData.child('h').val()).exists())",
+          "id": { ".validate": "newData.isString() && newData.val().length <= 8" },
+          "h": { ".validate": "newData.isString() && newData.val().length === 64" },
+          "$o": { ".validate": false }
+        }
+      },
+      "p": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && (newData.parent().parent().child('c').child(auth.uid).child('id').val() === $id || root.child('nb/tc').child(auth.uid).exists())",
+          ".validate": "!newData.exists() || newData.hasChildren(['t', 'd'])",
+          "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+          "d": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "b": { "$n": { ".validate": "$n.matches(/^[1-4]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" } },
+          "k": { "$r": { ".validate": "$r.matches(/^(da|sa|ba|ga)$/) && newData.isBoolean()" } },
+          "w": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$o": { ".validate": false }
+        }
+      },
+      "ts": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === true && newData.parent().child('tk').exists()"
+      },
+      "tk": {
+        "$h": {
+          ".write": "auth != null && !root.child('nb/ts').exists() && newData.val() === true && newData.parent().parent().child('ts').val() === true",
+          ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
+        }
+      },
+      "tc": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.hasChildren(['h']) && newData.parent().parent().child('tk').child(newData.child('h').val()).exists())",
+          "h": { ".validate": "newData.isString() && newData.val().length === 64" },
+          "$o": { ".validate": false }
+        }
+      }
+    }
+  }
+}
