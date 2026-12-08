@@ -1036,7 +1036,7 @@ const Net=(()=>{
     return await Promise.race([p,new Promise(r=>setTimeout(()=>r(null),wait||9000))])||c;
   }
   async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-  const R=(p)=>c.d.ref(c.db,p);
+  const R=(p)=>p?c.d.ref(c.db,p):c.d.ref(c.db);
   async function stuLogin(cls,no,pin){
     const k=await connect();if(!k)return{err:'net'};
     const id=cls+'_'+no,h=await sha('nrb:'+id+':'+pin);
