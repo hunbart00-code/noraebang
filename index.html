@@ -1140,7 +1140,7 @@ $('#lGo').addEventListener('click',async()=>{
   lBusy(true);lMsg('');const r=await Net.stuLogin(cls,no,pin);lBusy(false);
   if(r.err==='net'){lBad('인터넷 연결을 확인해 주세요');$('#lOff').classList.remove('hide');return;}
   if(r.err==='pin'){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0;}lBad('비밀번호가 달라요');$('#inPin').value='';$('#inPin').focus();return;}
-  fails=0;enterAs(r.id,r.p);
+  fails=0;if(mateLink&&r.id===mateLink.cls+'_'+mateLink.no){MATE.setKey('noraebang',pin);mateLink=null;}enterAs(r.id,r.p);
 });
 $('#lOff').addEventListener('click',()=>{sfxClick();ME.id=null;ME.off=true;store.pre='nrb_guest_';P.book=store.get('book',{});toHomeFirst();});
 function enterAs(id,p){
@@ -1193,9 +1193,21 @@ function confirmBox(html,yes){$('#cfT').innerHTML=html;$('#cfm').classList.add('
 $('#tOut').addEventListener('click',async()=>{sfxClick();tUn.forEach(f=>f());tUn=[];ME.teacher=false;await Net.teacherOut();show('login');setMode(false);});
 
 if(/login=1/.test(location.search))window.QA2={teach:(u,p)=>{show('teach');tData={u,p};renderTeach();},home:id=>{ME.id=id;toHomeFirst();},rank:(id,all)=>{ME.id=id;toHomeFirst();$('#rkOv').classList.add('on');const cls=id.split('_')[0];const rows=Object.entries(all).filter(([i])=>i.split('_')[0]===cls).map(([i,v])=>({id:i,no:+i.split('_')[1],t:v.t||0})).sort((a,b)=>b.t-a.t);$('#rkL').innerHTML=rows.map((r,i)=>`<div class="rkr${r.id===ME.id?' me':''}"><span class="rn disp">${i+1}</span><span>${r.no}번</span><span class="rc disp"><span class="ico">${ICON.coin}</span>${r.t.toLocaleString()}</span></div>`).join('');},cfm:()=>confirmBox('5반 3번 계정과 기록을 모두 지울까요?<br>되돌릴 수 없어요.',()=>{})};
+/* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
+const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
+let mateLink=null;
+async function mateAuto(){const w=MATE.who();if(!w)return;
+  $('#tSw').classList.add('hide');$('#outBtn').classList.add('hide');
+  let key=MATE.key('noraebang');if(!key){key=MATE.newKey();await MATE.setKey('noraebang',key);}
+  lBusy(true);const r=await Net.stuLogin(w.cls,w.no,key);lBusy(false);
+  if(r.ok){fails=0;enterAs(r.id,r.p);return;}
+  $('#inCls').value=w.cls;$('#inNo').value=w.no;$('#inCls').disabled=$('#inNo').disabled=true;
+  if(r.err==='pin'){mateLink=w;$('#inPin').focus();}else lMsg('인터넷 연결을 확인해 주세요');
+}
 function boot(){
   if(LOCAL){$('#outBtn').classList.add('hide');$('#who').classList.add('hide');$('#rankBtn').classList.add('hide');renderHome();show('home');return;}
   show('login');setMode(false);Net.connect(15000);
+  if(MATE)mateAuto();
 }
 
 buildBoard();
