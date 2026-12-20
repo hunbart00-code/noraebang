@@ -324,6 +324,7 @@ input{user-select:text;-webkit-user-select:text;font-family:inherit}
 </style>
 
 <script src="/grimchingu/ban/gate.js?v=2"></script>
+<script src="/grimchingu/help/help.js?v=3" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="mcl" clipPathUnits="userSpaceOnUse"><circle cx="32" cy="21" r="13"/></clipPath><radialGradient id="mhd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#c9ccdf"/><stop offset="1" stop-color="#8f92b3"/></radialGradient><linearGradient id="gst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59a"/><stop offset=".55" stop-color="#ffcf2a"/><stop offset="1" stop-color="#ff9d12"/></linearGradient></defs></svg>
@@ -1147,7 +1148,7 @@ $('#lGo').addEventListener('click',async()=>{
   }
   const cls=+$('#inCls').value,no=+$('#inNo').value;
   if(!(cls>=1&&cls<=19)){lBad('반을 넣어 주세요');$('#inCls').focus();return;}
-  if(!(no>=1&&no<=40)){lBad('번호를 넣어 주세요');$('#inNo').focus();return;}
+  if(!(no>=1&&no<=30)){lBad('번호는 1~30');$('#inNo').focus();return;}
   if(pin.length!==6){lBad('비밀번호 6자리를 넣어 주세요');$('#inPin').focus();return;}
   lBusy(true);lMsg('');const r=await Net.stuLogin(cls,no,pin);lBusy(false);
   if(r.err==='net'){lBad('인터넷 연결을 확인해 주세요');$('#lOff').classList.remove('hide');return;}
