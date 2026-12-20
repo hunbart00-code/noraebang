@@ -1143,7 +1143,7 @@ $('#lGo').addEventListener('click',async()=>{
       lBusy(true);const r=await Net.teacherSet(pin);lBusy(false);if(r.err){lBad(r.err==='net'?'인터넷 연결을 확인해 주세요':'이미 선생님 비밀번호가 있어요');if(r.err==='taken')setMode(true);return;}}
     else{if(pin.length!==6){lBad('비밀번호 6자리를 넣어 주세요');return;}
       lBusy(true);const r=await Net.teacherLogin(pin);lBusy(false);if(r.err){if(r.err==='pin'){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0;}}lBad(r.err==='net'?'인터넷 연결을 확인해 주세요':'비밀번호가 달라요');return;}}
-    fails=0;sfxClick();openTeach();return;
+    fails=0;if(MATE_T)MATE_T.setTKey('noraebang',pin);sfxClick();openTeach();return;
   }
   const cls=+$('#inCls').value,no=+$('#inNo').value;
   if(!(cls>=1&&cls<=19)){lBad('반을 넣어 주세요');$('#inCls').focus();return;}
@@ -1207,6 +1207,8 @@ $('#tOut').addEventListener('click',async()=>{sfxClick();tUn.forEach(f=>f());tUn
 if(/login=1/.test(location.search))window.QA2={teach:(u,p)=>{show('teach');tData={u,p};renderTeach();},home:id=>{ME.id=id;toHomeFirst();},rank:(id,all)=>{ME.id=id;toHomeFirst();$('#rkOv').classList.add('on');const cls=id.split('_')[0];const rows=Object.entries(all).filter(([i])=>i.split('_')[0]===cls).map(([i,v])=>({id:i,no:+i.split('_')[1],t:v.t||0})).sort((a,b)=>b.t-a.t);$('#rkL').innerHTML=rows.map((r,i)=>`<div class="rkr${r.id===ME.id?' me':''}"><span class="rn disp">${i+1}</span><span>${r.no}번</span><span class="rc disp"><span class="ico">${ICON.coin}</span>${r.t.toLocaleString()}</span></div>`).join('');},cfm:()=>confirmBox('5반 3번 계정과 기록을 모두 지울까요?<br>되돌릴 수 없어요.',()=>{})};
 /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
+const MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE;if(B&&B.teacher&&B.teacher())return B;}catch(e){}return null;})();   // 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억
+async function mateTeach(){await setMode(true);const k=MATE_T.tKey('noraebang');if(k&&!tFirst&&tMode){$('#inPin').value=k;$('#lGo').click();}}
 let mateLink=null;
 async function mateAuto(){const w=MATE.who();if(!w)return;
   $('#tSw').classList.add('hide');$('#outBtn').classList.add('hide');
@@ -1219,7 +1221,7 @@ async function mateAuto(){const w=MATE.who();if(!w)return;
 function boot(){
   if(LOCAL){$('#outBtn').classList.add('hide');$('#who').classList.add('hide');$('#rankBtn').classList.add('hide');renderHome();show('home');return;}
   show('login');setMode(false);Net.connect(15000);
-  if(MATE)mateAuto();
+  if(MATE)mateAuto();else if(MATE_T)mateTeach();
 }
 
 buildBoard();
