@@ -323,6 +323,7 @@ input{user-select:text;-webkit-user-select:text;font-family:inherit}
 .big .ico{width:52px;height:52px;position:relative}
 </style>
 
+<script src="/grimchingu/ban/gate.js?v=1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="mcl" clipPathUnits="userSpaceOnUse"><circle cx="32" cy="21" r="13"/></clipPath><radialGradient id="mhd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#c9ccdf"/><stop offset="1" stop-color="#8f92b3"/></radialGradient><linearGradient id="gst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59a"/><stop offset=".55" stop-color="#ffcf2a"/><stop offset="1" stop-color="#ff9d12"/></linearGradient></defs></svg>
@@ -1046,31 +1047,15 @@ function startDay(day){
 /* ================= 서버(Firebase 실시간 DB) ================= */
 const FB_CFG={apiKey:"AIzaSyAQSESB53nGrSpBXh7NvX4v6HXcoSBKHw0",authDomain:"noraebang-4a720.firebaseapp.com",databaseURL:"https://noraebang-4a720-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"noraebang-4a720",storageBucket:"noraebang-4a720.firebasestorage.app",messagingSenderId:"711566345042",appId:"1:711566345042:web:af7e42c56d41ef2bd2708b"};
 const LOCAL=(location.protocol==='file:'&&!/login=1/.test(location.search))||/qa=1/.test(location.search);
-/* 반 나누기 (12/20) — 주소 ?ban=학교-학년-반 (예: ?ban=한동초-4-1)
-   · 학교마다 서버 칸이 하나(같은 학교 반끼리는 반 번호로 함께), 우리 학교(조천초)는 예전 데이터 그대로
-   · 주소에 반이 있으면 이 기기에 기억(같은 주소의 게임끼리 함께 씀), 없으면 기억한 반, 그것도 없으면 조천초
-   · ?ban=조천초-5-2 로 열면 기억을 지우고 조천초로 돌아옴 · MATE 안에서 열리면 늘 조천초
-   · &t=1 : 선생님 주소(그 학교·반에 선생님이 아직 없으면 처음 들어온 사람이 선생님) */
+/* 학교 코드 (12/20) — 게임을 열 때 '학교 코드' 창(/grimchingu/ban/gate.js)에서 정한 학교 칸만 씀
+   · 조천초 코드이거나 MATE 안이면 예전 데이터 그대로(home)
+   · 다른 학교는 코드 목록의 칸 이름(c + 16진수 8자리) 아래에 따로 저장 */
 const BAN = (() => {
-  const HOME = '조천초', LS = 'ban.v1';
-  const school = s => { s = String(s || '').normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); s = s.replace(/(초등학교|초교|초등|초)$/, ''); return s ? s.slice(0, 9) + '초' : ''; };
-  const parse = v => {
-    if (!v) return null; const p = String(v).split(/[-_]/); if (p.length < 3) return null;
-    const c = +p.pop(), g = +p.pop(), s = school(p.join(''));
-    if (!s || !(g >= 1 && g <= 6) || !(c >= 1 && c <= 30) || c % 1 || g % 1) return null;
-    return { s, g, c, cls: s + '_' + g + '_' + c };
-  };
   let inMate = false; try { inMate = window.parent !== window && !!parent.MATE_BRIDGE; } catch (e) { }
-  let cur = null, q = null, t = false;
-  try { const sp = new URLSearchParams(location.search); q = sp.get('ban'); t = sp.get('t') === '1'; } catch (e) { }
-  try {
-    const u = parse(q);
-    if (u) { if (u.s === HOME) localStorage.removeItem(LS); else localStorage.setItem(LS, u.cls); cur = u; }
-    else cur = parse(localStorage.getItem(LS));
-  } catch (e) { }
-  if (inMate || (cur && cur.s === HOME)) cur = null;
-  return cur ? { home: false, key: cur.s, cls: cur.cls, s: cur.s, g: cur.g, c: cur.c, name: `${cur.s} ${cur.g}학년 ${cur.c}반`, t }
-    : { home: true, key: HOME, cls: '조천초_5_2', s: HOME, g: 5, c: 2, name: '', t: false };
+  let s = null; try { s = JSON.parse(localStorage.getItem('ban.v2') || 'null'); } catch (e) { }
+  if (inMate || !s || !/^c[0-9a-f]{8}$/.test(s.k || '')) return { home: true, key: '조천초', cls: '조천초_5_2', s: '조천초', name: '', t: false };
+  const n = String(s.n || '').slice(0, 20);
+  return { home: false, key: s.k, cls: s.k, s: n, name: n, t: false };
 })();
 const NB=BAN.home?'nb':'nbx/'+BAN.key;   // 다른 반은 nbx/반 아래
 const Net=(()=>{
@@ -1147,7 +1132,7 @@ async function setMode(t){
   if(t){lBusy(true);const s=await Net.teacherState();lBusy(false);if(!tMode)return;
     if(s.err){lMsg('인터넷 연결을 확인해 주세요');return;}
     tFirst=!s.set;$('#lrowT').classList.toggle('hide',!tFirst);$('#pinL').textContent=tFirst?'한 번 더':'비밀번호';(tFirst?$('#inT1'):$('#inPin')).focus();}
-  else (BAN.home?$('#inCls'):$('#inNo')).focus();
+  else $('#inCls').focus();
 }
 $('#tSw').addEventListener('click',()=>{sfxClick();setMode(!tMode);});
 $('#lGo').addEventListener('click',async()=>{
@@ -1233,7 +1218,6 @@ async function mateAuto(){const w=MATE.who();if(!w)return;
 }
 function boot(){
   if(LOCAL){$('#outBtn').classList.add('hide');$('#who').classList.add('hide');$('#rankBtn').classList.add('hide');renderHome();show('home');return;}
-  if(!BAN.home){$('#inCls').value=BAN.c;$('#inCls').disabled=true;}
   show('login');setMode(false);Net.connect(15000);
   if(MATE)mateAuto();
 }
