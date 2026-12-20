@@ -171,6 +171,7 @@ input{user-select:text;-webkit-user-select:text;font-family:inherit}
 .tpan{position:absolute;left:40px;top:54px;width:1200px;height:640px}
 .tpan .ribbon{top:18px;width:260px;height:60px;margin-left:-130px;font-size:32px;--o:#7a1145}
 .tout{position:absolute;right:18px;top:18px;width:60px;height:56px;display:flex;align-items:center;justify-content:center;z-index:2}
+.ttest{position:absolute;right:90px;top:18px;width:120px;height:56px;display:flex;align-items:center;justify-content:center;z-index:2;font-size:24px}
 .tout .ico{width:34px;height:34px}
 .ttabs{position:absolute;left:24px;right:24px;top:96px;height:48px;display:flex;justify-content:center;gap:12px}
 .ttab{height:46px;padding:0 18px;font-size:22px;line-height:1;white-space:nowrap;display:flex;align-items:center;--o:#24123f}
@@ -357,6 +358,7 @@ input{user-select:text;-webkit-user-select:text;font-family:inherit}
       <div class="thead"><span>번호</span><span>진행</span><span>별 (1~4일차·무한)</span><span>매출</span><span>레시피</span><span>최근 저장</span><span>관리</span></div>
       <div class="tlist" id="tList"></div>
       <button class="tout gb violet" id="tOut"><span class="ico" data-ic="exit"></span></button>
+      <button class="ttest gb gold ol" id="tTest">테스트</button>
     </div>
   </div>
 
@@ -1166,7 +1168,7 @@ function toHomeFirst(){
   $('#whoT').textContent=ME.id?ME.id.replace('_','반 ')+'번':'';$('#who .ico').innerHTML=ICON[ME.id?'user':'wifi'];
   $('#rankBtn').classList.toggle('hide',!ME.id);$('#inPin').value='';goHome();
 }
-$('#outBtn').addEventListener('click',()=>{sfxClick();rankClose();ME.id=null;ME.off=false;store.pre='nrb_';show('login');setMode(false);});
+$('#outBtn').addEventListener('click',()=>{sfxClick();rankClose();if(ME.test){ME.test=false;ME.off=false;store.pre='nrb_';show('teach');return;}ME.id=null;ME.off=false;store.pre='nrb_';show('login');setMode(false);});
 
 /* ---- 우리 반 순위 ---- */
 let rkUn=null;
@@ -1205,6 +1207,10 @@ function confirmBox(html,yes){$('#cfT').innerHTML=html;$('#cfm').classList.add('
   $('#cfY').onclick=()=>{sfxClick();$('#cfm').classList.remove('on');yes();};$('#cfN').onclick=()=>{sfxClick();$('#cfm').classList.remove('on');};}
 $('#tOut').addEventListener('click',async()=>{sfxClick();tUn.forEach(f=>f());tUn=[];ME.teacher=false;await Net.teacherOut();show('login');setMode(false);});
 
+/* 12/20 선생님 테스트: 이 기기에만 저장, 모든 날 열림·매출 넉넉·레시피 북 전부, 서버·순위에 안 남음 */
+$('#tTest').addEventListener('click',()=>{sfxClick();ME.test=true;ME.id=null;ME.off=true;store.pre='nrb_test_';
+  store.set('clear',3);if(store.get('total',0)<99999999)store.set('total',99999999);const bk={};RKEYS.forEach(r=>bk[r]=true);store.set('book',bk);P.book=bk;
+  toHomeFirst();$('#whoT').textContent='테스트';});
 if(/login=1/.test(location.search))window.QA2={teach:(u,p)=>{show('teach');tData={u,p};renderTeach();},home:id=>{ME.id=id;toHomeFirst();},rank:(id,all)=>{ME.id=id;toHomeFirst();$('#rkOv').classList.add('on');const cls=id.split('_')[0];const rows=Object.entries(all).filter(([i])=>i.split('_')[0]===cls).map(([i,v])=>({id:i,no:+i.split('_')[1],t:v.t||0})).sort((a,b)=>b.t-a.t);$('#rkL').innerHTML=rows.map((r,i)=>`<div class="rkr${r.id===ME.id?' me':''}"><span class="rn disp">${i+1}</span><span>${r.no}번</span><span class="rc disp"><span class="ico">${ICON.coin}</span>${r.t.toLocaleString()}</span></div>`).join('');},cfm:()=>confirmBox('5반 3번 계정과 기록을 모두 지울까요?<br>되돌릴 수 없어요.',()=>{})};
 /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
